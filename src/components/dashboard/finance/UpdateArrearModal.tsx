@@ -17,7 +17,6 @@ export default function UpdateArrearModal({
   onClose,
   arrear,
 }: UpdateArrearModalProps) {
-  const [mode, setMode] = useState<'payment' | 'remaining'>('payment');
   const [amountStr, setAmountStr] = useState('');
   const [note, setNote] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -25,8 +24,7 @@ export default function UpdateArrearModal({
 
   useEffect(() => {
     if (!isOpen || !arrear) return;
-    setMode('payment');
-    setAmountStr('');
+    setAmountStr(String(arrear.remaining_amount));
     setNote('');
     setError(null);
   }, [isOpen, arrear]);
@@ -36,23 +34,7 @@ export default function UpdateArrearModal({
   const s = arrear.students;
   const classLabel = s?.classes ? `${s.classes.class_name} - ${s.classes.major}` : '-';
   const parsedAmount = parseRupiahInput(amountStr);
-
-  let previewRemaining: number | null = null;
-  let previewDelta: number | null = null;
-
-  if (parsedAmount !== null) {
-    if (mode === 'payment') {
-      if (parsedAmount <= arrear.remaining_amount) {
-        previewRemaining = arrear.remaining_amount - parsedAmount;
-        previewDelta = parsedAmount;
-      }
-    } else {
-      if (parsedAmount <= arrear.initial_amount) {
-        previewRemaining = parsedAmount;
-        previewDelta = arrear.remaining_amount - parsedAmount;
-      }
-    }
-  }
+  const delta = parsedAmount !== null ? arrear.remaining_amount - parsedAmount : null;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -65,7 +47,6 @@ export default function UpdateArrearModal({
 
     setIsLoading(true);
     const res = await updateTuArrearNominal(arrear.id, {
-      mode,
       amount: parsedAmount,
       note,
     });
@@ -111,99 +92,60 @@ export default function UpdateArrearModal({
                 NISN: {s?.nisn || '-'} • {classLabel}
               </p>
             </div>
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-purple-200/60 text-xs">
-              <div>
-                <p className="text-gray-500">Awal</p>
-                <p className="font-bold text-gray-900">{formatRupiah(arrear.initial_amount)}</p>
-              </div>
-              <div>
-                <p className="text-gray-500">Terbayar</p>
-                <p className="font-bold text-green-700">{formatRupiah(arrear.total_paid)}</p>
-              </div>
-              <div>
-                <p className="text-gray-500">Sisa Saat Ini</p>
-                <p className="font-bold text-red-700">{formatRupiah(arrear.remaining_amount)}</p>
-              </div>
+            <div className="pt-2 border-t border-purple-200/60 flex items-center justify-between text-xs">
+              <span className="text-gray-600">Nominal Tunggakan Saat Ini</span>
+              <span className="font-bold text-red-700 text-sm">
+                {formatRupiah(arrear.remaining_amount)}
+              </span>
             </div>
-          </div>
-
-          {/* 2 Tab Mode */}
-          <div className="grid grid-cols-2 gap-2 p-1 bg-gray-100 rounded-xl">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('payment');
-                setAmountStr('');
-                setError(null);
-              }}
-              className={`py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                mode === 'payment'
-                  ? 'bg-white text-primary shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              Catat Pembayaran
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('remaining');
-                setAmountStr(String(arrear.remaining_amount));
-                setError(null);
-              }}
-              className={`py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                mode === 'remaining'
-                  ? 'bg-white text-primary shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              Ubah Sisa Langsung
-            </button>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              {mode === 'payment'
-                ? 'Nominal Pembayaran Masuk (Rp)'
-                : 'Nominal Sisa Tunggakan Baru (Rp)'}
+              Nominal Tunggakan Baru (Rp)
             </label>
             <input
               type="text"
               inputMode="numeric"
               required
-              placeholder={mode === 'payment' ? 'Contoh: 3000000' : 'Contoh: 2000000'}
+              placeholder="Contoh: 2000000"
               value={amountStr}
               onChange={(e) => setAmountStr(e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary outline-none"
             />
           </div>
 
-          {previewRemaining !== null && previewDelta !== null && (
+          {parsedAmount !== null && delta !== null && (
             <div className="p-3.5 rounded-xl bg-green-50 border border-green-200 space-y-1 text-sm">
               <div className="flex justify-between">
-                <span className="text-green-800">
-                  {previewDelta >= 0 ? 'Pembayaran Tercatat:' : 'Penambahan Sisa:'}
-                </span>
-                <span className="font-bold text-green-900">
-                  {previewDelta >= 0
-                    ? `+${formatRupiah(previewDelta)}`
-                    : formatRupiah(Math.abs(previewDelta))}
-                </span>
+                <span className="text-green-800">Nominal Tunggakan Baru:</span>
+                <span className="font-bold text-gray-900">{formatRupiah(parsedAmount)}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-green-800">Sisa Tunggakan Terbaru:</span>
-                <span className="font-bold text-gray-900">{formatRupiah(previewRemaining)}</span>
-              </div>
+              {delta !== 0 && (
+                <div className="flex justify-between">
+                  <span className="text-green-800">Selisih Perubahan:</span>
+                  <span className="font-bold text-green-900">
+                    {delta > 0
+                      ? `-${formatRupiah(delta)}`
+                      : `+${formatRupiah(Math.abs(delta))}`}
+                  </span>
+                </div>
+              )}
+              {parsedAmount === 0 && (
+                <p className="text-xs font-semibold text-green-700 pt-1">
+                  Status akan menjadi Lunas.
+                </p>
+              )}
             </div>
           )}
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Catatan Pembayaran (Opsional)
+              Catatan (Opsional)
             </label>
             <input
               type="text"
-              placeholder="Misal: Cicilan tahap 1 via TU"
+              placeholder="Misal: Sudah membayar Rp3.000.000 di TU"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary outline-none text-sm"

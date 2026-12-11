@@ -57,7 +57,7 @@ export default function ArrearsTable({ arrears, students, classes }: ArrearsTabl
         classLabel.toLowerCase().includes(q);
 
       const matchClass = classFilter === 'All' || s?.class_id?.toString() === classFilter;
-      const status = getArrearStatus(a.initial_amount, a.total_paid, a.remaining_amount);
+      const status = getArrearStatus(a.remaining_amount);
       const matchStatus = statusFilter === 'All' || status === statusFilter;
 
       return matchSearch && matchClass && matchStatus;
@@ -96,19 +96,12 @@ export default function ArrearsTable({ arrears, students, classes }: ArrearsTabl
     router.refresh();
   };
 
-  const renderStatusBadge = (initial: number, paid: number, remaining: number) => {
-    const status = getArrearStatus(initial, paid, remaining);
+  const renderStatusBadge = (remaining: number) => {
+    const status = getArrearStatus(remaining);
     if (status === 'Lunas') {
       return (
         <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-[#D1FAE5] text-green-800">
           Lunas
-        </span>
-      );
-    }
-    if (status === 'Cicilan') {
-      return (
-        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-[#FEF9C3] text-yellow-800 border border-yellow-200">
-          Cicilan
         </span>
       );
     }
@@ -178,7 +171,6 @@ export default function ArrearsTable({ arrears, students, classes }: ArrearsTabl
             >
               <option value="All">Semua Status</option>
               <option value="Belum Lunas">Belum Lunas</option>
-              <option value="Cicilan">Cicilan</option>
               <option value="Lunas">Lunas</option>
             </select>
           </div>
@@ -210,9 +202,7 @@ export default function ArrearsTable({ arrears, students, classes }: ArrearsTabl
                 <th className="px-6 py-4 font-semibold text-sm text-gray-600">Nama Siswa</th>
                 <th className="px-6 py-4 font-semibold text-sm text-gray-600">NISN</th>
                 <th className="px-6 py-4 font-semibold text-sm text-gray-600">Kelas / Jurusan</th>
-                <th className="px-6 py-4 font-semibold text-sm text-gray-600">Tunggakan Awal</th>
-                <th className="px-6 py-4 font-semibold text-sm text-gray-600">Total Dibayar</th>
-                <th className="px-6 py-4 font-semibold text-sm text-gray-600">Sisa Tunggakan</th>
+                <th className="px-6 py-4 font-semibold text-sm text-gray-600">Nominal Tunggakan</th>
                 <th className="px-6 py-4 font-semibold text-sm text-gray-600">Status</th>
                 <th className="px-6 py-4 font-semibold text-sm text-gray-600 text-right">Aksi</th>
               </tr>
@@ -233,17 +223,11 @@ export default function ArrearsTable({ arrears, students, classes }: ArrearsTabl
                         {s?.nisn || '-'}
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-600">{classLabel}</td>
-                      <td className="px-6 py-4 text-sm font-medium text-gray-700">
-                        {formatRupiah(row.initial_amount)}
-                      </td>
-                      <td className="px-6 py-4 text-sm font-semibold text-green-700">
-                        {formatRupiah(row.total_paid)}
-                      </td>
                       <td className="px-6 py-4 text-sm font-bold text-red-700">
                         {formatRupiah(row.remaining_amount)}
                       </td>
                       <td className="px-6 py-4">
-                        {renderStatusBadge(row.initial_amount, row.total_paid, row.remaining_amount)}
+                        {renderStatusBadge(row.remaining_amount)}
                       </td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
@@ -275,7 +259,7 @@ export default function ArrearsTable({ arrears, students, classes }: ArrearsTabl
                 })
               ) : (
                 <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
                     Tidak ada data tunggakan siswa yang ditemukan.
                   </td>
                 </tr>

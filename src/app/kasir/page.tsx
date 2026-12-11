@@ -11,9 +11,9 @@ interface ClassSummary {
   classKey: string;
   classLabel: string;
   studentCount: number;
-  initialTotal: number;
-  paidTotal: number;
-  remainingTotal: number;
+  lunasCount: number;
+  belumLunasCount: number;
+  nominalTotal: number;
 }
 
 export default async function KasirDashboardPage() {
@@ -27,7 +27,7 @@ export default async function KasirDashboardPage() {
   const [arrearsRes, paymentsRes] = await Promise.all([
     supabase
       .from('student_arrears')
-      .select('id, student_id, initial_amount, total_paid, remaining_amount, updated_at, students(id, nisn, name, class_id, classes(id, class_name, major))')
+      .select('id, student_id, remaining_amount, updated_at, students(id, nisn, name, class_id, classes(id, class_name, major))')
       .order('updated_at', { ascending: false }),
     supabase
       .from('student_arrear_payments')
@@ -49,27 +49,18 @@ export default async function KasirDashboardPage() {
   const arrears = (arrearsRes.data || []) as any[];
   const recentPayments = (paymentsRes.data || []) as any[];
 
-  let totalInitial = 0;
-  let totalPaid = 0;
-  let totalRemaining = 0;
+  let totalNominal = 0;
   let lunasCount = 0;
-  let cicilanCount = 0;
   let belumLunasCount = 0;
 
   const classMap = new Map<string, ClassSummary>();
 
   for (const row of arrears) {
-    const initial = Number(row.initial_amount) || 0;
-    const paid = Number(row.total_paid) || 0;
-    const remaining = Number(row.remaining_amount) || 0;
+    const nominal = Number(row.remaining_amount) || 0;
+    totalNominal += nominal;
 
-    totalInitial += initial;
-    totalPaid += paid;
-    totalRemaining += remaining;
-
-    const status = getArrearStatus(initial, paid, remaining);
+    const status = getArrearStatus(nominal);
     if (status === 'Lunas') lunasCount += 1;
-    else if (status === 'Cicilan') cicilanCount += 1;
     else belumLunasCount += 1;
 
     const cls = row.students?.classes;
@@ -80,22 +71,20 @@ export default async function KasirDashboardPage() {
       classKey,
       classLabel,
       studentCount: 0,
-      initialTotal: 0,
-      paidTotal: 0,
-      remainingTotal: 0,
+      lunasCount: 0,
+      belumLunasCount: 0,
+      nominalTotal: 0,
     };
 
     existing.studentCount += 1;
-    existing.initialTotal += initial;
-    existing.paidTotal += paid;
-    existing.remainingTotal += remaining;
+    if (status === 'Lunas') existing.lunasCount += 1;
+    else existing.belumLunasCount += 1;
+    existing.nominalTotal += nominal;
     classMap.set(classKey, existing);
   }
 
   const totalStudents = arrears.length;
-  const nominalPaidPercent = totalInitial === 0 ? 0 : Math.min(100, Math.round((totalPaid / totalInitial) * 100));
   const lunasPercent = totalStudents === 0 ? 0 : Math.round((lunasCount / totalStudents) * 100);
-  const cicilanPercent = totalStudents === 0 ? 0 : Math.round((cicilanCount / totalStudents) * 100);
   const belumLunasPercent = totalStudents === 0 ? 0 : Math.round((belumLunasCount / totalStudents) * 100);
 
   const classSummaries = Array.from(classMap.values()).sort((a, b) =>
@@ -117,81 +106,55 @@ export default async function KasirDashboardPage() {
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-center">
           <p className="text-gray-500 font-medium mb-3">Total Data Siswa</p>
           <h3 className="text-3xl font-extrabold text-gray-900 mb-2">{totalStudents}</h3>
-          <p className="text-gray-400 text-sm">Siswa tercatat memiliki tunggakan</p>
+          <p className="text-gray-400 text-sm">Siswa tercatat di data tunggakan</p>
         </div>
 
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-center">
-          <p className="text-gray-500 font-medium mb-3">Total Tunggakan Awal</p>
+          <p className="text-gray-500 font-medium mb-3">Total Nominal Tunggakan</p>
           <h3 className="text-2xl sm:text-3xl font-extrabold text-primary mb-2">
-            {formatRupiah(totalInitial)}
+            {formatRupiah(totalNominal)}
           </h3>
-          <p className="text-gray-400 text-sm">Akumulasi nominal awal</p>
+          <p className="text-gray-400 text-sm">Akumulasi nominal tunggakan saat ini</p>
         </div>
 
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-center">
-          <p className="text-gray-500 font-medium mb-3">Total Terbayar</p>
-          <h3 className="text-2xl sm:text-3xl font-extrabold text-[#16a34a] mb-2">
-            {formatRupiah(totalPaid)}
-          </h3>
-          <p className="text-gray-400 text-sm">{nominalPaidPercent}% dari total tunggakan</p>
+          <p className="text-gray-500 font-medium mb-3">Siswa Lunas</p>
+          <h3 className="text-3xl font-extrabold text-[#16a34a] mb-2">{lunasCount}</h3>
+          <p className="text-gray-400 text-sm">{lunasPercent}% dari total siswa</p>
         </div>
 
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-center">
-          <p className="text-gray-500 font-medium mb-3">Sisa Tunggakan</p>
-          <h3 className="text-2xl sm:text-3xl font-extrabold text-[#dc2626] mb-2">
-            {formatRupiah(totalRemaining)}
-          </h3>
-          <p className="text-gray-400 text-sm">Nominal yang belum dilunasi</p>
+          <p className="text-gray-500 font-medium mb-3">Siswa Belum Lunas</p>
+          <h3 className="text-3xl font-extrabold text-[#dc2626] mb-2">{belumLunasCount}</h3>
+          <p className="text-gray-400 text-sm">{belumLunasPercent}% dari total siswa</p>
         </div>
       </div>
 
       {/* Progress Section */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-        <h2 className="text-lg font-bold text-gray-900">Progress Pelunasan Tunggakan</h2>
+        <h2 className="text-lg font-bold text-gray-900">Progress Status Tunggakan</h2>
         <p className="text-sm text-gray-500 mb-6 mt-1">
-          Persentase pelunasan nominal dan distribusi status pembayaran siswa.
+          Persentase status pelunasan data tunggakan siswa.
         </p>
 
-        <div className="space-y-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <div className="flex justify-between text-sm font-medium mb-2">
-              <span className="text-gray-700">Pelunasan Nominal ({formatRupiah(totalPaid)} / {formatRupiah(totalInitial)})</span>
-              <span className="text-gray-900 font-bold">{nominalPaidPercent}%</span>
+              <span className="text-gray-700">Lunas ({lunasCount} siswa)</span>
+              <span className="text-[#16a34a] font-bold">{lunasPercent}%</span>
             </div>
             <div className="w-full bg-gray-100 rounded-full h-3">
-              <div className="bg-primary h-3 rounded-full transition-all" style={{ width: `${nominalPaidPercent}%` }} />
+              <div className="bg-[#16a34a] h-3 rounded-full" style={{ width: `${lunasPercent}%` }} />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
-            <div>
-              <div className="flex justify-between text-sm font-medium mb-2">
-                <span className="text-gray-700">Lunas ({lunasCount} siswa)</span>
-                <span className="text-[#16a34a] font-bold">{lunasPercent}%</span>
-              </div>
-              <div className="w-full bg-gray-100 rounded-full h-2.5">
-                <div className="bg-[#16a34a] h-2.5 rounded-full" style={{ width: `${lunasPercent}%` }} />
-              </div>
+          <div>
+            <div className="flex justify-between text-sm font-medium mb-2">
+              <span className="text-gray-700">Belum Lunas ({belumLunasCount} siswa)</span>
+              <span className="text-[#dc2626] font-bold">{belumLunasPercent}%</span>
             </div>
-
-            <div>
-              <div className="flex justify-between text-sm font-medium mb-2">
-                <span className="text-gray-700">Cicilan ({cicilanCount} siswa)</span>
-                <span className="text-amber-600 font-bold">{cicilanPercent}%</span>
-              </div>
-              <div className="w-full bg-gray-100 rounded-full h-2.5">
-                <div className="bg-amber-500 h-2.5 rounded-full" style={{ width: `${cicilanPercent}%` }} />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between text-sm font-medium mb-2">
-                <span className="text-gray-700">Belum Lunas ({belumLunasCount} siswa)</span>
-                <span className="text-[#dc2626] font-bold">{belumLunasPercent}%</span>
-              </div>
-              <div className="w-full bg-gray-100 rounded-full h-2.5">
-                <div className="bg-[#dc2626] h-2.5 rounded-full" style={{ width: `${belumLunasPercent}%` }} />
-              </div>
+            <div className="w-full bg-gray-100 rounded-full h-3">
+              <div className="bg-[#dc2626] h-3 rounded-full" style={{ width: `${belumLunasPercent}%` }} />
             </div>
           </div>
         </div>
@@ -218,9 +181,9 @@ export default async function KasirDashboardPage() {
                 <tr className="bg-gray-50 border-b border-gray-100">
                   <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase">Kelas / Jurusan</th>
                   <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase text-center">Siswa</th>
-                  <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase">Tunggakan Awal</th>
-                  <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase">Terbayar</th>
-                  <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase">Sisa</th>
+                  <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase text-center">Belum Lunas</th>
+                  <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase text-center">Lunas</th>
+                  <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase">Total Nominal Tunggakan</th>
                   <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase text-right">% Lunas</th>
                 </tr>
               </thead>
@@ -228,19 +191,17 @@ export default async function KasirDashboardPage() {
                 {classSummaries.length > 0 ? (
                   classSummaries.map((item) => {
                     const pct =
-                      item.initialTotal === 0
+                      item.studentCount === 0
                         ? 0
-                        : Math.min(100, Math.round((item.paidTotal / item.initialTotal) * 100));
+                        : Math.round((item.lunasCount / item.studentCount) * 100);
                     return (
                       <tr key={item.classKey} className="hover:bg-gray-50/80 transition-colors">
                         <td className="px-5 py-3.5 text-sm font-bold text-gray-900">{item.classLabel}</td>
                         <td className="px-5 py-3.5 text-sm text-gray-700 text-center">{item.studentCount}</td>
-                        <td className="px-5 py-3.5 text-sm text-gray-700">{formatRupiah(item.initialTotal)}</td>
-                        <td className="px-5 py-3.5 text-sm font-semibold text-green-700">
-                          {formatRupiah(item.paidTotal)}
-                        </td>
-                        <td className="px-5 py-3.5 text-sm font-semibold text-red-700">
-                          {formatRupiah(item.remainingTotal)}
+                        <td className="px-5 py-3.5 text-sm font-semibold text-red-700 text-center">{item.belumLunasCount}</td>
+                        <td className="px-5 py-3.5 text-sm font-semibold text-green-700 text-center">{item.lunasCount}</td>
+                        <td className="px-5 py-3.5 text-sm font-bold text-gray-900">
+                          {formatRupiah(item.nominalTotal)}
                         </td>
                         <td className="px-5 py-3.5 text-right">
                           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">
@@ -265,7 +226,7 @@ export default async function KasirDashboardPage() {
         {/* Recent Payments */}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
           <div className="px-6 py-5 border-b border-gray-100">
-            <h2 className="text-lg font-bold text-gray-900">Aktivitas Pembayaran Terbaru</h2>
+            <h2 className="text-lg font-bold text-gray-900">Aktivitas Pembaruan Terbaru</h2>
             <p className="text-sm text-gray-500 mt-0.5">Sinkron langsung antara Kasir & TU.</p>
           </div>
           <div className="p-6 flex-1 space-y-4">
@@ -291,10 +252,12 @@ export default async function KasirDashboardPage() {
                   </div>
                   <div className="flex items-center justify-between text-xs pt-1">
                     <span className="font-bold text-green-700">
-                      {pay.amount_paid >= 0 ? `+${formatRupiah(pay.amount_paid)}` : formatRupiah(pay.amount_paid)}
+                      {pay.amount_paid >= 0
+                        ? `-${formatRupiah(pay.amount_paid)}`
+                        : `+${formatRupiah(Math.abs(pay.amount_paid))}`}
                     </span>
                     <span className="text-gray-600">
-                      Sisa: <strong className="text-gray-900">{formatRupiah(pay.new_remaining)}</strong>
+                      Nominal: <strong className="text-gray-900">{formatRupiah(pay.new_remaining)}</strong>
                     </span>
                   </div>
                   {pay.note && <p className="text-xs text-gray-500 italic">{pay.note}</p>}
@@ -305,7 +268,7 @@ export default async function KasirDashboardPage() {
               ))
             ) : (
               <div className="text-center text-gray-500 text-sm py-8">
-                Belum ada riwayat pembaruan pembayaran.
+                Belum ada riwayat pembaruan nominal tunggakan.
               </div>
             )}
           </div>

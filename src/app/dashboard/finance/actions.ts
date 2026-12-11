@@ -68,7 +68,6 @@ export async function getTuArrearPayments(arrearId: number) {
 export async function updateTuArrearNominal(
   id: number,
   input: {
-    mode: 'payment' | 'remaining';
     amount: number;
     note?: string;
   }
@@ -79,9 +78,9 @@ export async function updateTuArrearNominal(
   }
 
   const { supabase, user } = auth;
-  const parsedAmount = parseRupiahInput(input.amount);
-  if (parsedAmount === null) {
-    return { success: false as const, error: 'Nominal tidak valid.' };
+  const amount = parseRupiahInput(input.amount);
+  if (amount === null) {
+    return { success: false as const, error: 'Nominal tunggakan tidak valid.' };
   }
 
   const { data: current, error: fetchErr } = await supabase
@@ -94,36 +93,16 @@ export async function updateTuArrearNominal(
     return { success: false as const, error: 'Data tunggakan tidak ditemukan.' };
   }
 
-  let newRemaining = current.remaining_amount;
-  if (input.mode === 'payment') {
-    if (parsedAmount <= 0) {
-      return { success: false as const, error: 'Nominal pembayaran harus lebih dari Rp0.' };
-    }
-    if (parsedAmount > current.remaining_amount) {
-      return {
-        success: false as const,
-        error: 'Nominal pembayaran tidak boleh melebihi sisa tunggakan.',
-      };
-    }
-    newRemaining = current.remaining_amount - parsedAmount;
-  } else {
-    if (parsedAmount > current.initial_amount) {
-      return {
-        success: false as const,
-        error: 'Sisa tunggakan tidak boleh melebihi nominal tunggakan awal.',
-      };
-    }
-    newRemaining = parsedAmount;
-  }
-
-  const newTotalPaid = current.initial_amount - newRemaining;
-  const delta = current.remaining_amount - newRemaining;
+  const nextInitial = Math.max(current.initial_amount, amount);
+  const nextTotalPaid = Math.max(0, nextInitial - amount);
+  const delta = current.remaining_amount - amount;
 
   const { error: updErr } = await supabase
     .from('student_arrears')
     .update({
-      total_paid: newTotalPaid,
-      remaining_amount: newRemaining,
+      initial_amount: nextInitial,
+      total_paid: nextTotalPaid,
+      remaining_amount: amount,
       updated_by: user.id,
     })
     .eq('id', id);
@@ -138,12 +117,8 @@ export async function updateTuArrearNominal(
       student_id: current.student_id,
       amount_paid: delta,
       previous_remaining: current.remaining_amount,
-      new_remaining: newRemaining,
-      note:
-        input.note?.trim() ||
-        (input.mode === 'payment'
-          ? 'Pembayaran dicatat oleh TU'
-          : 'Pembaruan sisa tunggakan oleh TU'),
+      new_remaining: amount,
+      note: input.note?.trim() || 'Pembaruan nominal tunggakan oleh TU',
       recorded_by: user.id,
       recorded_by_role: 'tu',
     });

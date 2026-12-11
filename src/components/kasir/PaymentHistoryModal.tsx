@@ -76,19 +76,15 @@ export default function PaymentHistoryModal({
 
         <div className="p-6 overflow-y-auto space-y-5 flex-1">
           {/* Ringkasan */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200">
-              <p className="text-xs text-gray-500 mb-1">Tunggakan Awal</p>
-              <p className="text-sm font-bold text-gray-900">{formatRupiah(arrear.initial_amount)}</p>
-            </div>
-            <div className="p-3.5 rounded-xl bg-green-50 border border-green-200">
-              <p className="text-xs text-green-700 mb-1">Total Dibayar</p>
-              <p className="text-sm font-bold text-green-800">{formatRupiah(arrear.total_paid)}</p>
-            </div>
-            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200">
-              <p className="text-xs text-red-700 mb-1">Sisa Tunggakan</p>
-              <p className="text-sm font-bold text-red-800">{formatRupiah(arrear.remaining_amount)}</p>
-            </div>
+          <div className="p-4 rounded-xl bg-purple-50/70 border border-purple-100 flex items-center justify-between">
+            <p className="text-sm font-medium text-gray-700">Nominal Tunggakan Saat Ini</p>
+            <p
+              className={`text-base font-extrabold ${
+                arrear.remaining_amount <= 0 ? 'text-green-700' : 'text-red-700'
+              }`}
+            >
+              {formatRupiah(arrear.remaining_amount)}
+            </p>
           </div>
 
           {arrear.notes && (
@@ -128,7 +124,7 @@ export default function PaymentHistoryModal({
                     </span>
                   </div>
                   <p className="text-xs text-gray-600">
-                    Sisa sebelum: <strong>{formatRupiah(p.previous_remaining)}</strong> → Sisa sesudah:{' '}
+                    Nominal sebelum: <strong>{formatRupiah(p.previous_remaining)}</strong> → Nominal baru:{' '}
                     <strong className="text-gray-900">{formatRupiah(p.new_remaining)}</strong>
                   </p>
                   {p.note && <p className="text-xs text-gray-500">Catatan: {p.note}</p>}

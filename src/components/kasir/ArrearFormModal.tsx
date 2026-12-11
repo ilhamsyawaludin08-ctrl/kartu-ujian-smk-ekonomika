@@ -25,8 +25,7 @@ export default function ArrearFormModal({
 
   const [studentSearch, setStudentSearch] = useState('');
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
-  const [initialAmountStr, setInitialAmountStr] = useState('');
-  const [remainingAmountStr, setRemainingAmountStr] = useState('');
+  const [amountStr, setAmountStr] = useState('');
   const [notes, setNotes] = useState('');
   const [paymentNote, setPaymentNote] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -40,13 +39,11 @@ export default function ArrearFormModal({
 
     if (arrear) {
       setSelectedStudentId(String(arrear.student_id));
-      setInitialAmountStr(String(arrear.initial_amount));
-      setRemainingAmountStr(String(arrear.remaining_amount));
+      setAmountStr(String(arrear.remaining_amount));
       setNotes(arrear.notes || '');
     } else {
       setSelectedStudentId('');
-      setInitialAmountStr('');
-      setRemainingAmountStr('');
+      setAmountStr('');
       setNotes('');
     }
   }, [isOpen, arrear]);
@@ -69,19 +66,14 @@ export default function ArrearFormModal({
 
   if (!isOpen) return null;
 
-  const parsedInitial = parseRupiahInput(initialAmountStr);
-  const parsedRemaining = isEdit ? parseRupiahInput(remainingAmountStr) : parsedInitial;
-  const computedPaid =
-    parsedInitial !== null && parsedRemaining !== null && parsedRemaining <= parsedInitial
-      ? parsedInitial - parsedRemaining
-      : null;
+  const parsedAmount = parseRupiahInput(amountStr);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
 
-    if (parsedInitial === null) {
-      setError('Nominal tunggakan awal wajib diisi dengan angka yang valid.');
+    if (parsedAmount === null) {
+      setError('Nominal tunggakan wajib diisi dengan angka yang valid.');
       return;
     }
 
@@ -89,19 +81,8 @@ export default function ArrearFormModal({
     let res;
 
     if (isEdit && arrear) {
-      if (parsedRemaining === null) {
-        setIsLoading(false);
-        setError('Sisa tunggakan wajib diisi dengan angka yang valid.');
-        return;
-      }
-      if (parsedRemaining > parsedInitial) {
-        setIsLoading(false);
-        setError('Sisa tunggakan tidak boleh melebihi nominal tunggakan awal.');
-        return;
-      }
       res = await updateArrear(arrear.id, {
-        initial_amount: parsedInitial,
-        remaining_amount: parsedRemaining,
+        amount: parsedAmount,
         notes,
         payment_note: paymentNote,
       });
@@ -113,7 +94,7 @@ export default function ArrearFormModal({
       }
       res = await createArrear({
         student_id: Number(selectedStudentId),
-        initial_amount: parsedInitial,
+        initial_amount: parsedAmount,
         notes,
       });
     }
@@ -195,52 +176,25 @@ export default function ArrearFormModal({
               </div>
             )}
 
-            <div className={`grid grid-cols-1 ${isEdit ? 'md:grid-cols-2' : ''} gap-4`}>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Nominal Tunggakan Awal (Rp)
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  required
-                  placeholder="Contoh: 5000000"
-                  value={initialAmountStr}
-                  onChange={(e) => setInitialAmountStr(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary outline-none"
-                />
-                {parsedInitial !== null && (
-                  <p className="text-xs text-gray-500 mt-1">Preview: {formatRupiah(parsedInitial)}</p>
-                )}
-              </div>
-
-              {isEdit && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Sisa Tunggakan (Rp)
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    required
-                    placeholder="Contoh: 2000000"
-                    value={remainingAmountStr}
-                    onChange={(e) => setRemainingAmountStr(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary outline-none"
-                  />
-                  {parsedRemaining !== null && (
-                    <p className="text-xs text-gray-500 mt-1">Preview: {formatRupiah(parsedRemaining)}</p>
-                  )}
-                </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Nominal Tunggakan (Rp)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                required
+                placeholder="Contoh: 5000000"
+                value={amountStr}
+                onChange={(e) => setAmountStr(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary outline-none"
+              />
+              {parsedAmount !== null && (
+                <p className="text-xs text-gray-500 mt-1">
+                  Preview: {formatRupiah(parsedAmount)} {parsedAmount === 0 ? '(Lunas)' : ''}
+                </p>
               )}
             </div>
-
-            {isEdit && computedPaid !== null && (
-              <div className="p-3 rounded-xl bg-green-50 border border-green-200 flex items-center justify-between text-sm">
-                <span className="text-green-800 font-medium">Total Sudah Dibayar (Otomatis)</span>
-                <span className="font-bold text-green-900">{formatRupiah(computedPaid)}</span>
-              </div>
-            )}
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">

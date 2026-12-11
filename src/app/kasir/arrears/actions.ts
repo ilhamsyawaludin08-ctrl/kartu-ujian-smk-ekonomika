@@ -143,8 +143,7 @@ export async function createArrear(input: {
 export async function updateArrear(
   id: number,
   input: {
-    initial_amount: number;
-    remaining_amount: number;
+    amount: number;
     notes?: string;
     payment_note?: string;
   }
@@ -155,21 +154,11 @@ export async function updateArrear(
   }
 
   const { supabase, user } = auth;
-  const initialAmount = parseRupiahInput(input.initial_amount);
-  const remainingAmount = parseRupiahInput(input.remaining_amount);
+  const amount = parseRupiahInput(input.amount);
 
-  if (initialAmount === null || remainingAmount === null) {
+  if (amount === null) {
     return { success: false as const, error: 'Nominal tunggakan tidak valid.' };
   }
-
-  if (remainingAmount > initialAmount) {
-    return {
-      success: false as const,
-      error: 'Sisa tunggakan tidak boleh melebihi nominal tunggakan awal.',
-    };
-  }
-
-  const totalPaid = initialAmount - remainingAmount;
 
   const { data: prev, error: fetchErr } = await supabase
     .from('student_arrears')
@@ -184,9 +173,9 @@ export async function updateArrear(
   const { error: updateErr } = await supabase
     .from('student_arrears')
     .update({
-      initial_amount: initialAmount,
-      total_paid: totalPaid,
-      remaining_amount: remainingAmount,
+      initial_amount: amount,
+      total_paid: 0,
+      remaining_amount: amount,
       notes: input.notes?.trim() || null,
       updated_by: user.id,
     })
@@ -196,15 +185,15 @@ export async function updateArrear(
     return { success: false as const, error: updateErr.message };
   }
 
-  const delta = prev.remaining_amount - remainingAmount;
-  if (delta !== 0 || totalPaid !== prev.total_paid) {
+  const delta = prev.remaining_amount - amount;
+  if (delta !== 0) {
     await supabase.from('student_arrear_payments').insert({
       arrear_id: prev.id,
       student_id: prev.student_id,
       amount_paid: delta,
       previous_remaining: prev.remaining_amount,
-      new_remaining: remainingAmount,
-      note: input.payment_note?.trim() || input.notes?.trim() || 'Pembaruan tunggakan oleh Kasir',
+      new_remaining: amount,
+      note: input.payment_note?.trim() || input.notes?.trim() || 'Pembaruan nominal tunggakan oleh Kasir',
       recorded_by: user.id,
       recorded_by_role: 'kasir',
     });
@@ -352,15 +341,13 @@ export async function bulkImportArrears(
   let updated = 0;
   for (const item of toUpdate) {
     const { existing, newInitial, notes } = item;
-    const newTotalPaid = Math.min(newInitial, existing.total_paid);
-    const newRemaining = Math.max(0, newInitial - newTotalPaid);
 
     const { error: updErr } = await supabase
       .from('student_arrears')
       .update({
         initial_amount: newInitial,
-        total_paid: newTotalPaid,
-        remaining_amount: newRemaining,
+        total_paid: 0,
+        remaining_amount: newInitial,
         notes,
         updated_by: user.id,
       })
@@ -370,13 +357,13 @@ export async function bulkImportArrears(
       return { success: false as const, error: `Gagal memperbarui data: ${updErr.message}` };
     }
 
-    if (newRemaining !== existing.remaining_amount) {
+    if (newInitial !== existing.remaining_amount) {
       await supabase.from('student_arrear_payments').insert({
         arrear_id: existing.id,
         student_id: existing.student_id,
-        amount_paid: existing.remaining_amount - newRemaining,
+        amount_paid: existing.remaining_amount - newInitial,
         previous_remaining: existing.remaining_amount,
-        new_remaining: newRemaining,
+        new_remaining: newInitial,
         note: notes || 'Pembaruan via Import Excel Kasir',
         recorded_by: user.id,
         recorded_by_role: 'kasir',

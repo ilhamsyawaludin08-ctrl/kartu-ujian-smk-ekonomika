@@ -34,7 +34,7 @@ export default function FinanceTable({ arrears, classes }: FinanceTableProps) {
         classLabel.toLowerCase().includes(q);
 
       const matchClass = classFilter === 'All' || s?.class_id?.toString() === classFilter;
-      const status = getArrearStatus(a.initial_amount, a.total_paid, a.remaining_amount);
+      const status = getArrearStatus(a.remaining_amount);
       const matchStatus = statusFilter === 'All' || status === statusFilter;
 
       return matchSearch && matchClass && matchStatus;
@@ -42,22 +42,26 @@ export default function FinanceTable({ arrears, classes }: FinanceTableProps) {
   }, [arrears, search, classFilter, statusFilter]);
 
   const summary = useMemo(() => {
-    let totalInitial = 0;
-    let totalPaid = 0;
-    let totalRemaining = 0;
+    let totalNominal = 0;
+    let lunasCount = 0;
+    let belumLunasCount = 0;
+
     for (const a of arrears) {
-      totalInitial += Number(a.initial_amount) || 0;
-      totalPaid += Number(a.total_paid) || 0;
-      totalRemaining += Number(a.remaining_amount) || 0;
+      const nominal = Number(a.remaining_amount) || 0;
+      totalNominal += nominal;
+      if (getArrearStatus(nominal) === 'Lunas') lunasCount += 1;
+      else belumLunasCount += 1;
     }
-    const percentPaid =
-      totalInitial === 0 ? 0 : Math.min(100, Math.round((totalPaid / totalInitial) * 100));
+
+    const percentLunas =
+      arrears.length === 0 ? 0 : Math.round((lunasCount / arrears.length) * 100);
+
     return {
       totalStudents: arrears.length,
-      totalInitial,
-      totalPaid,
-      totalRemaining,
-      percentPaid,
+      totalNominal,
+      lunasCount,
+      belumLunasCount,
+      percentLunas,
     };
   }, [arrears]);
 
@@ -66,19 +70,12 @@ export default function FinanceTable({ arrears, classes }: FinanceTableProps) {
     router.refresh();
   };
 
-  const renderStatusBadge = (initial: number, paid: number, remaining: number) => {
-    const status = getArrearStatus(initial, paid, remaining);
+  const renderStatusBadge = (remaining: number) => {
+    const status = getArrearStatus(remaining);
     if (status === 'Lunas') {
       return (
         <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-[#D1FAE5] text-green-800">
           Lunas
-        </span>
-      );
-    }
-    if (status === 'Cicilan') {
-      return (
-        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-[#FEF9C3] text-yellow-800 border border-yellow-200">
-          Cicilan
         </span>
       );
     }
@@ -95,7 +92,7 @@ export default function FinanceTable({ arrears, classes }: FinanceTableProps) {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Administrasi Keuangan</h1>
         <p className="text-sm text-gray-500 mt-1">
-          Pantau data tunggakan siswa dari Kasir dan perbarui nominal pembayaran secara langsung.
+          Pantau data tunggakan siswa dari Kasir dan perbarui nominal tunggakan secara langsung.
         </p>
       </div>
 
@@ -106,24 +103,20 @@ export default function FinanceTable({ arrears, classes }: FinanceTableProps) {
           <p className="text-2xl font-extrabold text-gray-900 mt-1">{summary.totalStudents}</p>
         </div>
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-          <p className="text-xs font-semibold text-gray-500 uppercase">Total Tunggakan Awal</p>
+          <p className="text-xs font-semibold text-gray-500 uppercase">Total Nominal Tunggakan</p>
           <p className="text-2xl font-extrabold text-primary mt-1">
-            {formatRupiah(summary.totalInitial)}
+            {formatRupiah(summary.totalNominal)}
           </p>
         </div>
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
           <p className="text-xs font-semibold text-gray-500 uppercase">
-            Total Dibayar ({summary.percentPaid}%)
+            Siswa Lunas ({summary.percentLunas}%)
           </p>
-          <p className="text-2xl font-extrabold text-green-700 mt-1">
-            {formatRupiah(summary.totalPaid)}
-          </p>
+          <p className="text-2xl font-extrabold text-green-700 mt-1">{summary.lunasCount}</p>
         </div>
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-          <p className="text-xs font-semibold text-gray-500 uppercase">Total Sisa Tunggakan</p>
-          <p className="text-2xl font-extrabold text-red-700 mt-1">
-            {formatRupiah(summary.totalRemaining)}
-          </p>
+          <p className="text-xs font-semibold text-gray-500 uppercase">Siswa Belum Lunas</p>
+          <p className="text-2xl font-extrabold text-red-700 mt-1">{summary.belumLunasCount}</p>
         </div>
       </div>
 
@@ -150,7 +143,6 @@ export default function FinanceTable({ arrears, classes }: FinanceTableProps) {
             >
               <option value="All">Semua Status</option>
               <option value="Belum Lunas">Belum Lunas</option>
-              <option value="Cicilan">Cicilan</option>
               <option value="Lunas">Lunas</option>
             </select>
           </div>
@@ -182,9 +174,7 @@ export default function FinanceTable({ arrears, classes }: FinanceTableProps) {
                 <th className="px-6 py-4 font-semibold text-sm text-gray-600">NISN</th>
                 <th className="px-6 py-4 font-semibold text-sm text-gray-600">Nama Siswa</th>
                 <th className="px-6 py-4 font-semibold text-sm text-gray-600">Kelas / Jurusan</th>
-                <th className="px-6 py-4 font-semibold text-sm text-gray-600">Tunggakan Awal</th>
-                <th className="px-6 py-4 font-semibold text-sm text-gray-600">Total Dibayar</th>
-                <th className="px-6 py-4 font-semibold text-sm text-gray-600">Sisa Tunggakan</th>
+                <th className="px-6 py-4 font-semibold text-sm text-gray-600">Nominal Tunggakan</th>
                 <th className="px-6 py-4 font-semibold text-sm text-gray-600">Status</th>
                 <th className="px-6 py-4 font-semibold text-sm text-gray-600 text-right">Aksi</th>
               </tr>
@@ -205,17 +195,11 @@ export default function FinanceTable({ arrears, classes }: FinanceTableProps) {
                         {s?.name || '-'}
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-600">{classLabel}</td>
-                      <td className="px-6 py-4 text-sm font-medium text-gray-700">
-                        {formatRupiah(row.initial_amount)}
-                      </td>
-                      <td className="px-6 py-4 text-sm font-semibold text-green-700">
-                        {formatRupiah(row.total_paid)}
-                      </td>
                       <td className="px-6 py-4 text-sm font-bold text-red-700">
                         {formatRupiah(row.remaining_amount)}
                       </td>
                       <td className="px-6 py-4">
-                        {renderStatusBadge(row.initial_amount, row.total_paid, row.remaining_amount)}
+                        {renderStatusBadge(row.remaining_amount)}
                       </td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
@@ -241,7 +225,7 @@ export default function FinanceTable({ arrears, classes }: FinanceTableProps) {
                 })
               ) : (
                 <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
                     Belum ada data tunggakan siswa dari Kasir.
                   </td>
                 </tr>

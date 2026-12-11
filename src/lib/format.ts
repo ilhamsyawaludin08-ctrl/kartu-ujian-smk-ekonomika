@@ -38,13 +38,7 @@ export function parseRupiahInput(val: unknown): number | null {
   return parsed;
 }
 
-/** Derive payment status label from initial, paid, and remaining amounts. */
-export function getArrearStatus(
-  initial: number,
-  paid: number,
-  remaining: number
-): 'Lunas' | 'Cicilan' | 'Belum Lunas' {
-  if (remaining <= 0) return 'Lunas';
-  if (paid > 0 && remaining < initial) return 'Cicilan';
-  return 'Belum Lunas';
+/** Derive payment status label from remaining arrear amount. */
+export function getArrearStatus(remaining: number): 'Lunas' | 'Belum Lunas' {
+  return remaining <= 0 ? 'Lunas' : 'Belum Lunas';
 }
