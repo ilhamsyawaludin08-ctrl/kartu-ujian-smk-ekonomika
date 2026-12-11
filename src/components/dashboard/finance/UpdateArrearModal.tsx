@@ -131,11 +131,6 @@ export default function UpdateArrearModal({
                   </span>
                 </div>
               )}
-              {parsedAmount === 0 && (
-                <p className="text-xs font-semibold text-green-700 pt-1">
-                  Status akan menjadi Lunas.
-                </p>
-              )}
             </div>
           )}
 

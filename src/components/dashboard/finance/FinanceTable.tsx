@@ -40,25 +40,14 @@ export default function FinanceTable({ arrears, classes }: FinanceTableProps) {
 
   const summary = useMemo(() => {
     let totalNominal = 0;
-    let lunasCount = 0;
-    let belumLunasCount = 0;
 
     for (const a of arrears) {
-      const nominal = Number(a.remaining_amount) || 0;
-      totalNominal += nominal;
-      if (nominal <= 0) lunasCount += 1;
-      else belumLunasCount += 1;
+      totalNominal += Number(a.remaining_amount) || 0;
     }
-
-    const percentLunas =
-      arrears.length === 0 ? 0 : Math.round((lunasCount / arrears.length) * 100);
 
     return {
       totalStudents: arrears.length,
       totalNominal,
-      lunasCount,
-      belumLunasCount,
-      percentLunas,
     };
   }, [arrears]);
 
@@ -78,7 +67,7 @@ export default function FinanceTable({ arrears, classes }: FinanceTableProps) {
       </div>
 
       {/* Summary Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
           <p className="text-xs font-semibold text-gray-500 uppercase">Siswa Tercatat</p>
           <p className="text-2xl font-extrabold text-gray-900 mt-1">{summary.totalStudents}</p>
@@ -88,16 +77,6 @@ export default function FinanceTable({ arrears, classes }: FinanceTableProps) {
           <p className="text-2xl font-extrabold text-primary mt-1">
             {formatRupiah(summary.totalNominal)}
           </p>
-        </div>
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-          <p className="text-xs font-semibold text-gray-500 uppercase">
-            Siswa Lunas ({summary.percentLunas}%)
-          </p>
-          <p className="text-2xl font-extrabold text-green-700 mt-1">{summary.lunasCount}</p>
-        </div>
-        <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-          <p className="text-xs font-semibold text-gray-500 uppercase">Siswa Belum Lunas</p>
-          <p className="text-2xl font-extrabold text-red-700 mt-1">{summary.belumLunasCount}</p>
         </div>
       </div>
 

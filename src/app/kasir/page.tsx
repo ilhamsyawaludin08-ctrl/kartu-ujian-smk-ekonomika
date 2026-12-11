@@ -1,5 +1,5 @@
 import { requireRole } from '@/lib/auth';
-import { formatRupiah, getArrearStatus } from '@/lib/format';
+import { formatRupiah } from '@/lib/format';
 import { AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -11,8 +11,6 @@ interface ClassSummary {
   classKey: string;
   classLabel: string;
   studentCount: number;
-  lunasCount: number;
-  belumLunasCount: number;
   nominalTotal: number;
 }
 
@@ -50,18 +48,12 @@ export default async function KasirDashboardPage() {
   const recentPayments = (paymentsRes.data || []) as any[];
 
   let totalNominal = 0;
-  let lunasCount = 0;
-  let belumLunasCount = 0;
 
   const classMap = new Map<string, ClassSummary>();
 
   for (const row of arrears) {
     const nominal = Number(row.remaining_amount) || 0;
     totalNominal += nominal;
-
-    const status = getArrearStatus(nominal);
-    if (status === 'Lunas') lunasCount += 1;
-    else belumLunasCount += 1;
 
     const cls = row.students?.classes;
     const classKey = cls ? String(cls.id) : 'none';
@@ -71,21 +63,15 @@ export default async function KasirDashboardPage() {
       classKey,
       classLabel,
       studentCount: 0,
-      lunasCount: 0,
-      belumLunasCount: 0,
       nominalTotal: 0,
     };
 
     existing.studentCount += 1;
-    if (status === 'Lunas') existing.lunasCount += 1;
-    else existing.belumLunasCount += 1;
     existing.nominalTotal += nominal;
     classMap.set(classKey, existing);
   }
 
   const totalStudents = arrears.length;
-  const lunasPercent = totalStudents === 0 ? 0 : Math.round((lunasCount / totalStudents) * 100);
-  const belumLunasPercent = totalStudents === 0 ? 0 : Math.round((belumLunasCount / totalStudents) * 100);
 
   const classSummaries = Array.from(classMap.values()).sort((a, b) =>
     a.classLabel.localeCompare(b.classLabel)
@@ -102,7 +88,7 @@ export default async function KasirDashboardPage() {
       </div>
 
       {/* Top Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-center">
           <p className="text-gray-500 font-medium mb-3">Total Data Siswa</p>
           <h3 className="text-3xl font-extrabold text-gray-900 mb-2">{totalStudents}</h3>
@@ -115,48 +101,6 @@ export default async function KasirDashboardPage() {
             {formatRupiah(totalNominal)}
           </h3>
           <p className="text-gray-400 text-sm">Akumulasi nominal tunggakan saat ini</p>
-        </div>
-
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-center">
-          <p className="text-gray-500 font-medium mb-3">Siswa Lunas</p>
-          <h3 className="text-3xl font-extrabold text-[#16a34a] mb-2">{lunasCount}</h3>
-          <p className="text-gray-400 text-sm">{lunasPercent}% dari total siswa</p>
-        </div>
-
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-center">
-          <p className="text-gray-500 font-medium mb-3">Siswa Belum Lunas</p>
-          <h3 className="text-3xl font-extrabold text-[#dc2626] mb-2">{belumLunasCount}</h3>
-          <p className="text-gray-400 text-sm">{belumLunasPercent}% dari total siswa</p>
-        </div>
-      </div>
-
-      {/* Progress Section */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-        <h2 className="text-lg font-bold text-gray-900">Progress Status Tunggakan</h2>
-        <p className="text-sm text-gray-500 mb-6 mt-1">
-          Persentase status pelunasan data tunggakan siswa.
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <div className="flex justify-between text-sm font-medium mb-2">
-              <span className="text-gray-700">Lunas ({lunasCount} siswa)</span>
-              <span className="text-[#16a34a] font-bold">{lunasPercent}%</span>
-            </div>
-            <div className="w-full bg-gray-100 rounded-full h-3">
-              <div className="bg-[#16a34a] h-3 rounded-full" style={{ width: `${lunasPercent}%` }} />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex justify-between text-sm font-medium mb-2">
-              <span className="text-gray-700">Belum Lunas ({belumLunasCount} siswa)</span>
-              <span className="text-[#dc2626] font-bold">{belumLunasPercent}%</span>
-            </div>
-            <div className="w-full bg-gray-100 rounded-full h-3">
-              <div className="bg-[#dc2626] h-3 rounded-full" style={{ width: `${belumLunasPercent}%` }} />
-            </div>
-          </div>
         </div>
       </div>
 
@@ -180,40 +124,24 @@ export default async function KasirDashboardPage() {
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-100">
                   <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase">Kelas / Jurusan</th>
-                  <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase text-center">Siswa</th>
-                  <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase text-center">Belum Lunas</th>
-                  <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase text-center">Lunas</th>
-                  <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase">Total Nominal Tunggakan</th>
-                  <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase text-right">% Lunas</th>
+                  <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase text-center">Jumlah Siswa</th>
+                  <th className="px-5 py-3.5 font-semibold text-xs text-gray-600 uppercase text-right">Total Nominal Tunggakan</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {classSummaries.length > 0 ? (
-                  classSummaries.map((item) => {
-                    const pct =
-                      item.studentCount === 0
-                        ? 0
-                        : Math.round((item.lunasCount / item.studentCount) * 100);
-                    return (
-                      <tr key={item.classKey} className="hover:bg-gray-50/80 transition-colors">
-                        <td className="px-5 py-3.5 text-sm font-bold text-gray-900">{item.classLabel}</td>
-                        <td className="px-5 py-3.5 text-sm text-gray-700 text-center">{item.studentCount}</td>
-                        <td className="px-5 py-3.5 text-sm font-semibold text-red-700 text-center">{item.belumLunasCount}</td>
-                        <td className="px-5 py-3.5 text-sm font-semibold text-green-700 text-center">{item.lunasCount}</td>
-                        <td className="px-5 py-3.5 text-sm font-bold text-gray-900">
-                          {formatRupiah(item.nominalTotal)}
-                        </td>
-                        <td className="px-5 py-3.5 text-right">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">
-                            {pct}%
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })
+                  classSummaries.map((item) => (
+                    <tr key={item.classKey} className="hover:bg-gray-50/80 transition-colors">
+                      <td className="px-5 py-3.5 text-sm font-bold text-gray-900">{item.classLabel}</td>
+                      <td className="px-5 py-3.5 text-sm text-gray-700 text-center">{item.studentCount}</td>
+                      <td className="px-5 py-3.5 text-sm font-bold text-gray-900 text-right">
+                        {formatRupiah(item.nominalTotal)}
+                      </td>
+                    </tr>
+                  ))
                 ) : (
                   <tr>
-                    <td colSpan={6} className="px-6 py-10 text-center text-gray-500 text-sm">
+                    <td colSpan={3} className="px-6 py-10 text-center text-gray-500 text-sm">
                       Belum ada data tunggakan siswa yang tercatat.
                     </td>
                   </tr>
