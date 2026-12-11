@@ -5,7 +5,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 font-sans">
       {/* Container */}
-      <div className="w-full max-w-4xl bg-white rounded-[2rem] shadow-2xl overflow-hidden flex flex-col items-center p-8 md:p-16 border border-primary/10">
+      <div className="w-full max-w-5xl bg-white rounded-[2rem] shadow-2xl overflow-hidden flex flex-col items-center p-8 md:p-16 border border-primary/10">
         
         {/* Header / Logo */}
         <div className="flex flex-col items-center mb-12 text-center">
@@ -27,7 +27,7 @@ export default function LandingPage() {
         </div>
 
         {/* Options */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-2xl">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-4xl">
           
           {/* Siswa Card */}
           <Link 
@@ -59,6 +59,22 @@ export default function LandingPage() {
             <h2 className="text-2xl font-bold text-gray-900 mb-3 group-hover:text-primary transition-colors">Login TU / Guru</h2>
             <p className="text-sm text-gray-600 leading-relaxed px-2">
               Masuk ke dashboard manajemen untuk mengelola data siswa dan kartu ujian.
+            </p>
+          </Link>
+
+          {/* Kasir Card */}
+          <Link 
+            href="/login/kasir"
+            className="group flex flex-col items-center justify-center p-8 bg-white border-2 border-primary/20 rounded-3xl hover:border-primary hover:bg-primary/5 transition-all duration-300 shadow-sm hover:shadow-xl hover:-translate-y-1 text-center"
+          >
+            <div className="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-primary/20 transition-all duration-300 rotate-3 group-hover:rotate-0">
+              <svg className="w-10 h-10 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+              </svg>
+            </div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-3 group-hover:text-primary transition-colors">Portal Kasir</h2>
+            <p className="text-sm text-gray-600 leading-relaxed px-2">
+              Masuk ke dashboard kasir untuk mengelola data tunggakan dan administrasi keuangan siswa.
             </p>
           </Link>
 

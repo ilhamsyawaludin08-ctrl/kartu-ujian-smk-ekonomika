@@ -1,11 +1,23 @@
 import Sidebar from '@/components/dashboard/Sidebar';
 import Navbar from '@/components/dashboard/Navbar';
+import { getAuthenticatedUser } from '@/lib/auth';
+import { redirect } from 'next/navigation';
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const { user, role } = await getAuthenticatedUser();
+
+  if (!user) {
+    redirect('/login');
+  }
+
+  if (role === 'kasir') {
+    redirect('/kasir');
+  }
+
   return (
     <div className="min-h-screen bg-[#F3E8FF] flex">
       {/* Sidebar Navigation */}

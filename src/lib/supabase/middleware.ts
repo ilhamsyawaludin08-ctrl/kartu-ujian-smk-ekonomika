@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { getUserRole } from '@/lib/auth'
 
 /**
  * Supabase client untuk Middleware (middleware.ts).
@@ -42,20 +43,47 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  // Proteksi rute /dashboard/*
-  const isDashboardRoute = request.nextUrl.pathname.startsWith('/dashboard')
-  const isLoginRoute = request.nextUrl.pathname === '/login'
+  const pathname = request.nextUrl.pathname
+  const role = user ? getUserRole(user) : null
 
-  if (isDashboardRoute && !user) {
-    const loginUrl = request.nextUrl.clone()
-    loginUrl.pathname = '/login'
-    return NextResponse.redirect(loginUrl)
+  const isDashboardRoute = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
+  const isKasirRoute = pathname === '/kasir' || pathname.startsWith('/kasir/')
+  const isTuLoginRoute = pathname === '/login'
+  const isKasirLoginRoute = pathname === '/login/kasir'
+
+  // Proteksi rute /dashboard/* (khusus TU)
+  if (isDashboardRoute) {
+    if (!user) {
+      const loginUrl = request.nextUrl.clone()
+      loginUrl.pathname = '/login'
+      return NextResponse.redirect(loginUrl)
+    }
+    if (role === 'kasir') {
+      const kasirUrl = request.nextUrl.clone()
+      kasirUrl.pathname = '/kasir'
+      return NextResponse.redirect(kasirUrl)
+    }
   }
 
-  if (isLoginRoute && user) {
-    const dashboardUrl = request.nextUrl.clone()
-    dashboardUrl.pathname = '/dashboard'
-    return NextResponse.redirect(dashboardUrl)
+  // Proteksi rute /kasir/* (khusus Kasir)
+  if (isKasirRoute) {
+    if (!user) {
+      const kasirLoginUrl = request.nextUrl.clone()
+      kasirLoginUrl.pathname = '/login/kasir'
+      return NextResponse.redirect(kasirLoginUrl)
+    }
+    if (role !== 'kasir') {
+      const dashboardUrl = request.nextUrl.clone()
+      dashboardUrl.pathname = '/dashboard'
+      return NextResponse.redirect(dashboardUrl)
+    }
+  }
+
+  // Redirect user yang sudah login dari halaman login ke dashboard masing-masing
+  if ((isTuLoginRoute || isKasirLoginRoute) && user) {
+    const targetUrl = request.nextUrl.clone()
+    targetUrl.pathname = role === 'kasir' ? '/kasir' : '/dashboard'
+    return NextResponse.redirect(targetUrl)
   }
 
   return supabaseResponse

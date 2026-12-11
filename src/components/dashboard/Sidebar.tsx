@@ -14,7 +14,8 @@ import {
   Menu, 
   X,
   CreditCard,
-  Building
+  Building,
+  Wallet
 } from 'lucide-react';
 import { logoutAction } from '@/app/dashboard/actions';
 
@@ -28,6 +29,8 @@ const navigation = [
   { name: 'Jadwal Ujian', href: '/dashboard/schedules', icon: Calendar },
   { name: 'Pengaturan Ujian', href: '/dashboard/exams', icon: Settings },
   { name: 'Kartu Ujian', href: '/dashboard/exam-cards', icon: CreditCard },
+  { section: 'KEUANGAN' },
+  { name: 'Administrasi Keuangan', href: '/dashboard/finance', icon: Wallet },
 ];
 
 export default function Sidebar() {

@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { getUserRole } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 
 export async function loginAction(formData: FormData) {
@@ -13,7 +14,7 @@ export async function loginAction(formData: FormData) {
 
   const supabase = await createClient();
 
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
@@ -22,6 +23,11 @@ export async function loginAction(formData: FormData) {
     return { error: 'Email atau password salah.' };
   }
 
-  // Jika berhasil, arahkan ke dashboard
+  if (getUserRole(data.user) === 'kasir') {
+    await supabase.auth.signOut();
+    return { error: 'Akun ini terdaftar sebagai Kasir. Silakan login melalui Portal Kasir.' };
+  }
+
+  // Jika berhasil, arahkan ke dashboard TU
   redirect('/dashboard');
 }
