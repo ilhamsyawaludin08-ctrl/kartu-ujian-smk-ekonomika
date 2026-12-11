@@ -9,11 +9,9 @@ import {
   Edit2,
   Trash2,
   FileSpreadsheet,
-  Download,
   History,
 } from 'lucide-react';
 import { deleteArrear, getKasirArrearPayments } from '@/app/kasir/arrears/actions';
-import { downloadArrearTemplateExcel } from '@/lib/arrearTemplate';
 import { formatRupiah } from '@/lib/format';
 import ArrearFormModal from './ArrearFormModal';
 import ArrearImportModal from './ArrearImportModal';
@@ -105,13 +103,6 @@ export default function ArrearsTable({ arrears, students, classes }: ArrearsTabl
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
-          <button
-            onClick={downloadArrearTemplateExcel}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-xl transition-colors font-semibold text-sm border border-purple-200 w-full sm:w-auto cursor-pointer"
-          >
-            <Download className="w-4 h-4" />
-            Template Excel
-          </button>
           <button
             onClick={() => setIsImportOpen(true)}
             className="flex items-center justify-center gap-2 px-4 py-2.5 bg-green-50 hover:bg-green-100 text-green-700 rounded-xl transition-colors font-semibold text-sm border border-green-200 w-full sm:w-auto cursor-pointer"

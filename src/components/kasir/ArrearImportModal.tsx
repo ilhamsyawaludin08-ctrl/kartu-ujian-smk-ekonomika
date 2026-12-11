@@ -9,10 +9,8 @@ import {
   AlertCircle,
   FileSpreadsheet,
   Loader2,
-  Download,
 } from 'lucide-react';
 import { bulkImportArrears } from '@/app/kasir/arrears/actions';
-import { downloadArrearTemplateExcel } from '@/lib/arrearTemplate';
 import { formatRupiah, parseRupiahInput } from '@/lib/format';
 import type { FinanceStudentOption } from '@/types/finance';
 
@@ -304,24 +302,6 @@ export default function ArrearImportModal({
               {importError}
             </div>
           )}
-
-          {/* Download Template Guide */}
-          <div className="bg-purple-50/60 border border-purple-100 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 className="font-semibold text-gray-900 text-sm">Gunakan Template Excel Resmi</h3>
-              <p className="text-xs text-gray-600 mt-0.5">
-                Kolom wajib: <strong>NISN</strong> & <strong>Nominal Tunggakan</strong>. Nama & Kelas otomatis ditarik dari Data Siswa.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={downloadArrearTemplateExcel}
-              className="flex items-center justify-center gap-2 px-4 py-2 bg-white border border-purple-200 hover:bg-purple-100 text-primary rounded-xl text-sm font-semibold transition-colors shrink-0 cursor-pointer"
-            >
-              <Download className="w-4 h-4" />
-              Download Template
-            </button>
-          </div>
 
           {!file ? (
             <div className="border-2 border-dashed border-gray-300 rounded-2xl p-12 text-center hover:bg-gray-50 transition-colors">

@@ -215,7 +215,7 @@ export default async function KasirDashboardPage() {
               Kelola Data Tunggakan
             </h3>
             <p className="text-sm text-gray-500">
-              Tambah, edit, hapus, download template, dan import data tunggakan siswa dari Excel.
+              Tambah, edit, hapus, dan import data tunggakan siswa dari Excel.
             </p>
           </Link>
 
