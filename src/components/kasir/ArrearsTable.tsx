@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { deleteArrear, getKasirArrearPayments } from '@/app/kasir/arrears/actions';
 import { downloadArrearTemplateExcel } from '@/lib/arrearTemplate';
-import { formatRupiah, getArrearStatus } from '@/lib/format';
+import { formatRupiah } from '@/lib/format';
 import ArrearFormModal from './ArrearFormModal';
 import ArrearImportModal from './ArrearImportModal';
 import PaymentHistoryModal from './PaymentHistoryModal';
@@ -34,7 +34,6 @@ export default function ArrearsTable({ arrears, students, classes }: ArrearsTabl
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('All');
-  const [statusFilter, setStatusFilter] = useState('All');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [editingArrear, setEditingArrear] = useState<ArrearWithStudent | null>(null);
@@ -57,12 +56,10 @@ export default function ArrearsTable({ arrears, students, classes }: ArrearsTabl
         classLabel.toLowerCase().includes(q);
 
       const matchClass = classFilter === 'All' || s?.class_id?.toString() === classFilter;
-      const status = getArrearStatus(a.remaining_amount);
-      const matchStatus = statusFilter === 'All' || status === statusFilter;
 
-      return matchSearch && matchClass && matchStatus;
+      return matchSearch && matchClass;
     });
-  }, [arrears, search, classFilter, statusFilter]);
+  }, [arrears, search, classFilter]);
 
   const handleDelete = async (row: ArrearWithStudent) => {
     const name = row.students?.name || 'siswa ini';
@@ -94,22 +91,6 @@ export default function ArrearsTable({ arrears, students, classes }: ArrearsTabl
   const handleCloseImport = () => {
     setIsImportOpen(false);
     router.refresh();
-  };
-
-  const renderStatusBadge = (remaining: number) => {
-    const status = getArrearStatus(remaining);
-    if (status === 'Lunas') {
-      return (
-        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-[#D1FAE5] text-green-800">
-          Lunas
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800">
-        Belum Lunas
-      </span>
-    );
   };
 
   return (
@@ -165,19 +146,6 @@ export default function ArrearsTable({ arrears, students, classes }: ArrearsTabl
           <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-2 focus-within:ring-2 focus-within:ring-primary transition-all flex-1 sm:flex-initial">
             <Filter className="w-4 h-4 text-gray-400 shrink-0 ml-1" />
             <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="py-2.5 bg-transparent border-none outline-none text-gray-700 text-sm font-medium focus:ring-0 cursor-pointer w-full sm:w-auto truncate"
-            >
-              <option value="All">Semua Status</option>
-              <option value="Belum Lunas">Belum Lunas</option>
-              <option value="Lunas">Lunas</option>
-            </select>
-          </div>
-
-          <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-2 focus-within:ring-2 focus-within:ring-primary transition-all flex-1 sm:flex-initial">
-            <Filter className="w-4 h-4 text-gray-400 shrink-0 ml-1" />
-            <select
               value={classFilter}
               onChange={(e) => setClassFilter(e.target.value)}
               className="py-2.5 bg-transparent border-none outline-none text-gray-700 text-sm font-medium focus:ring-0 cursor-pointer w-full sm:w-auto sm:max-w-[220px] truncate"
@@ -203,7 +171,6 @@ export default function ArrearsTable({ arrears, students, classes }: ArrearsTabl
                 <th className="px-6 py-4 font-semibold text-sm text-gray-600">NISN</th>
                 <th className="px-6 py-4 font-semibold text-sm text-gray-600">Kelas / Jurusan</th>
                 <th className="px-6 py-4 font-semibold text-sm text-gray-600">Nominal Tunggakan</th>
-                <th className="px-6 py-4 font-semibold text-sm text-gray-600">Status</th>
                 <th className="px-6 py-4 font-semibold text-sm text-gray-600 text-right">Aksi</th>
               </tr>
             </thead>
@@ -225,9 +192,6 @@ export default function ArrearsTable({ arrears, students, classes }: ArrearsTabl
                       <td className="px-6 py-4 text-sm text-gray-600">{classLabel}</td>
                       <td className="px-6 py-4 text-sm font-bold text-red-700">
                         {formatRupiah(row.remaining_amount)}
-                      </td>
-                      <td className="px-6 py-4">
-                        {renderStatusBadge(row.remaining_amount)}
                       </td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
@@ -259,7 +223,7 @@ export default function ArrearsTable({ arrears, students, classes }: ArrearsTabl
                 })
               ) : (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
                     Tidak ada data tunggakan siswa yang ditemukan.
                   </td>
                 </tr>

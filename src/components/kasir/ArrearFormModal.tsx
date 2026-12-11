@@ -27,7 +27,6 @@ export default function ArrearFormModal({
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
   const [amountStr, setAmountStr] = useState('');
   const [notes, setNotes] = useState('');
-  const [paymentNote, setPaymentNote] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,7 +34,6 @@ export default function ArrearFormModal({
     if (!isOpen) return;
     setError(null);
     setStudentSearch('');
-    setPaymentNote('');
 
     if (arrear) {
       setSelectedStudentId(String(arrear.student_id));
@@ -84,7 +82,6 @@ export default function ArrearFormModal({
       res = await updateArrear(arrear.id, {
         amount: parsedAmount,
         notes,
-        payment_note: paymentNote,
       });
     } else {
       if (!selectedStudentId) {
@@ -191,7 +188,7 @@ export default function ArrearFormModal({
               />
               {parsedAmount !== null && (
                 <p className="text-xs text-gray-500 mt-1">
-                  Preview: {formatRupiah(parsedAmount)} {parsedAmount === 0 ? '(Lunas)' : ''}
+                  Preview: {formatRupiah(parsedAmount)}
                 </p>
               )}
             </div>
@@ -208,21 +205,6 @@ export default function ArrearFormModal({
                 className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary outline-none text-sm"
               />
             </div>
-
-            {isEdit && (
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Catatan Riwayat Perubahan (Opsional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Misal: Penyesuaian nominal atau cicilan masuk"
-                  value={paymentNote}
-                  onChange={(e) => setPaymentNote(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-primary outline-none text-sm"
-                />
-              </div>
-            )}
           </div>
 
           <div className="px-6 py-4 border-t border-gray-100 flex flex-col sm:flex-row sm:justify-end gap-3 bg-gray-50">
